@@ -18,7 +18,11 @@ export function nextRuns(cron: string, opts: NextRunsOptions = {}): string[] {
 
   let start: Date;
   if (opts.startFrom) {
-    start = new Date(opts.startFrom);
+    // Offset-less timestamps are ambiguous; pin them to UTC so results do not
+    // depend on the server's local timezone.
+    const raw = opts.startFrom.trim();
+    const ISO_WITHOUT_ZONE = /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?)?$/;
+    start = new Date(ISO_WITHOUT_ZONE.test(raw) ? `${raw}Z` : raw);
     if (isNaN(start.getTime())) {
       throw new ApiError(400, "MALFORMED_REQUEST", "start_from must be a valid ISO 8601 date.");
     }

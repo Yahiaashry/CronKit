@@ -19,16 +19,30 @@ const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
   "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Request-Id, x-api-key",
+  "X-Content-Type-Options": "nosniff",
 };
+
+/** Hard cap on request body size — prevents memory-exhaustion via oversized bodies. */
+const MAX_BODY_BYTES = 64 * 1024;
 
 export const jsonHeaders = (): Record<string, string> => ({
   "Content-Type": "application/json",
   ...CORS,
 });
 
-/** Parse the JSON body, returning null when absent. 400 on malformed JSON. */
+/** Parse the JSON body, returning null when absent. 400 on malformed JSON, 413 when oversized. */
 export async function readJsonBody(req: Request): Promise<unknown> {
+  // Cheap pre-check before reading anything
+  const declared = Number(req.headers.get("content-length") ?? "0");
+  if (declared > MAX_BODY_BYTES) {
+    throw new ApiError(413, "PAYLOAD_TOO_LARGE", "Request body too large. Maximum is 64KB.");
+  }
+
   const text = await req.text();
+  // Hard check: content-length can lie (chunked bodies have no header)
+  if (Buffer.byteLength(text, "utf8") > MAX_BODY_BYTES) {
+    throw new ApiError(413, "PAYLOAD_TOO_LARGE", "Request body too large. Maximum is 64KB.");
+  }
   if (!text.trim()) return null;
   try {
     return JSON.parse(text);

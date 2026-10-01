@@ -3,6 +3,7 @@ import type { CronIssue } from "@/types/api";
 
 export type ApiErrorCode =
   | "MALFORMED_REQUEST"
+  | "PAYLOAD_TOO_LARGE"
   | "UNAUTHORIZED"
   | "INSUFFICIENT_SCOPE"
   | "UNPARSEABLE_TEXT"

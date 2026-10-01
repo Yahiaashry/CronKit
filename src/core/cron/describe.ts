@@ -34,6 +34,12 @@ function describeTime(f: CronFields): string {
     return `Every minute, between ${clock(a, 0)} and ${clock(b, 59)}`;
   }
 
+  // Fixed minutes inside an hour range: "0 9-17 * * *"
+  if (isHourRange(f.hour) && f.minute !== "*") {
+    const [a, b] = f.hour.split("-").map(Number);
+    return `At minute ${f.minute}, between ${clock(a, 0)} and ${clock(b, 59)}`;
+  }
+
   // Every N hours: "0 */2 * * *"
   if (hourStep !== null && f.minute !== "*") {
     return `At minute ${f.minute} of every ${hourStep} hours`;
